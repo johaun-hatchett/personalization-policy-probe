@@ -1,1 +1,0 @@
-"""Personalization (PPP) study package."""
