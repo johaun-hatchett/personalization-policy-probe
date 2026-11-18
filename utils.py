@@ -19,10 +19,23 @@ import numpy as np
 from lcv.data.loaders import load_instructional_strategies
 from lcv.estimate.tensor import CountTensor, PolicyTensor, all_observed
 from lcv.stats.annotations import load_expert_annotations
-from lcv.utils.loaders import sample_unique_subsets
 
 STUDY_DIR = Path(__file__).resolve().parent
 TAG = "single-learner"
+
+
+def sample_unique_subsets(population_size: int, subset_size: int, k: int = 1, random_seed=None):
+    """Draw ``k`` distinct ``subset_size``-subsets of ``range(population_size)`` (moved from ``lcv.utils``)."""
+    import random
+
+    if random_seed is not None:
+        random.seed(random_seed)
+    samples = []
+    while len(samples) < k:
+        sample = set(random.sample(range(population_size), subset_size))
+        if sample not in samples:
+            samples.append(sample)
+    return samples
 DEFAULT_MODEL = "gpt-5.2-instant"
 
 
