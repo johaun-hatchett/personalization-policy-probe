@@ -3,7 +3,7 @@
 Source for **Learning Context Matters: Measuring and Diagnosing Personalization Gaps in
 LLM-Based Instructional Design** (AIED 2026,
 [Springer](https://link.springer.com/chapter/10.1007/978-3-032-29755-6_19)).
-Manuscript: `manuscripts/personalization/`.
+Manuscript: `paper/` (Overleaf clone).
 
 One learner at a time: how far an LLM's strategy choices move away from its generic policy
 once it sees a learner's MSLQ profile, how that compares with expert choices, and which
@@ -22,7 +22,7 @@ Helpers: `utils.py` (`load_baseline_targeted`, `load_ablation_policies`, `load_e
 ## Paper figures
 
 The paper uses the `gpt-5.2-instant` runs. Figures are copied by hand into
-`manuscripts/personalization/assets/`.
+`paper/assets/`.
 
 | Paper asset | Made by |
 | --- | --- |
