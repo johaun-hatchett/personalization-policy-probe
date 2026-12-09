@@ -20,7 +20,7 @@ from lcv.data.loaders import load_instructional_strategies
 from lcv.estimate.tensor import CountTensor, PolicyTensor, all_observed
 from lcv.stats.annotations import load_expert_annotations
 
-STUDY_DIR = Path(__file__).resolve().parent
+STUDY_DIR = Path(__file__).resolve().parents[1]
 TAG = "single-learner"
 
 

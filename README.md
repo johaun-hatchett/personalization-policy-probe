@@ -1,45 +1,34 @@
 # Personalization
 
-Source for **Learning Context Matters: Measuring and Diagnosing Personalization Gaps in
-LLM-Based Instructional Design** (AIED 2026,
-[Springer](https://link.springer.com/chapter/10.1007/978-3-032-29755-6_19)).
-Manuscript: `paper/` (Overleaf clone).
+**Paper:** Learning Context Matters: Measuring and Diagnosing Personalization Gaps in LLM-Based
+Instructional Design. Published at AIED 2026
+([Springer](https://link.springer.com/chapter/10.1007/978-3-032-29755-6_19)).
 
-One learner at a time: how far an LLM's strategy choices move away from its generic policy
-once it sees a learner's MSLQ profile, how that compares with expert choices, and which
-characteristics drive the change.
+## Question
 
-## Notebooks
+When an LLM plans instruction for one learner, does knowing who the learner is change its choices,
+and does it change them the way an expert would?
 
-| Notebook | What it does |
-| --- | --- |
-| `01-mslq-context-generation.ipynb` | Synthetic MSLQ learners and learning contexts → `outputs/`; baseline and targeted policies → `runs/` |
-| `02-expert-agreement-and-alignment.ipynb` | Expert (SME) reference policies; agreement and alignment gain against the LLM |
-| `03-relevance-influence-diagnosis.ipynb` | Characteristic ablations → `runs/ablation/`; relevance vs. influence |
+## Design
 
-Helpers: `utils.py` (`load_baseline_targeted`, `load_ablation_policies`, `load_expert_annotations`, …).
+- Synthetic learners with psychometrically grounded profiles (MSLQ), each turned into a learning
+  context the LLM reads.
+- The LLM picks instructional strategies from a fixed catalog, many times, with and without the
+  learner's context. The repeated picks form a policy: how often each strategy is chosen.
+- Subject matter experts give their own policies for the same learners, as a reference.
+- A relevance-impact analysis removes one learner characteristic at a time to see which ones the
+  LLM attends to, ignores, or reacts to when it shouldn't.
 
-## Paper figures
+## What we found
 
-The paper uses the `gpt-5.2-instant` runs. Figures are copied by hand into
-`paper/assets/`.
+- Giving the LLM the learning context changes its strategy choices in systematic, measurable ways,
+  and moves its policy closer to the experts'.
+- A lot of misalignment with the experts remains.
+- Some characteristics that matter pedagogically are ignored, and some that shouldn't matter
+  still shift the choices. Learning context shapes the plan, but doesn't reliably make it
+  appropriate.
 
-| Paper asset | Made by |
-| --- | --- |
-| `policy-gpt-5.2-instant-context39.pdf` | notebook 02 (writes straight to the manuscript's `assets/`) |
-| `deviation-gpt-5.2-instant.pdf` | notebook 02 |
-| `adaptivity-gpt-5.2-instant.pdf` | notebook 02 |
-| `alignment-gpt-5.2-instant.pdf` | notebook 03 |
+## Where things are
 
-## Reproducing
-
-In git: the learner profiles (`outputs/`) and the policy counts (`runs/**/*.npz`, `*.csv`), so
-notebooks 02 and 03 rerun from a fresh clone without API calls. Notebook 01 regenerates the
-learners and re-queries the model (paid API calls). The expert annotations ship with the
-package (`lcv.stats.annotations`).
-
-Known gaps:
-
-- The `savefig` lines for the `gpt-5.2-instant` deviation, adaptivity and alignment figures
-  are commented out; the live lines save the `gemini-3-flash` versions.
-- These notebooks have not been rerun against the current package.
+Manuscript in `paper/` (Overleaf clone). Analysis notebooks in `notebooks/`, helpers in `src/`;
+`src/README.md` covers which notebook makes which figure and how to rerun them.
