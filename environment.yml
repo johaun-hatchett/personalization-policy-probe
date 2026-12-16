@@ -1,0 +1,21 @@
+# conda env create -f environment.yml && conda activate personalization
+# Versions are the ones the reproduction was checked with.
+name: personalization
+channels: [conda-forge]
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - numpy==2.2.6
+      - scipy==1.15.3
+      - pandas==2.2.3
+      - matplotlib==3.10.9
+      - krippendorff==0.8.2
+      - openai==1.77.0
+      - python-dotenv
+      - tqdm
+      - ipykernel
+      - pytest
+      - pytest-timeout
+      # See README.md, "LCV version".
+      - lcv @ git+https://github.com/johaun-hatchett/learning-context-vault@v0.2.0

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional
@@ -14,9 +13,11 @@ from scipy.stats import spearmanr
 
 import matplotlib.pyplot as plt
 
-from lcv._paths import asset_path
 from lcv.stats.annotations import load_expert_annotations
 from lcv.stats.experts import get_expert_policy
+
+from .plot_style import apply_study_style as configure_style
+from .plot_style import configure_axis_style as configure_axis
 
 
 def tvd(policy1: pd.Series, policy2: pd.Series) -> float:
@@ -148,24 +149,6 @@ def get_deviations(
         deviations["control"].append(control_deviation)
         deviations["intervention"].append(intervention_deviation)
     return deviations
-
-
-def configure_style() -> None:
-    try:
-        from studies.style import apply_study_style
-
-        apply_study_style()
-    except Exception:
-        plt.style.use("default")
-
-
-def configure_axis(ax: plt.Axes, **kwargs: Any) -> None:
-    try:
-        from studies.style import configure_axis_style
-
-        configure_axis_style(ax, **kwargs)
-    except Exception:
-        pass
 
 
 def plot_policy(
@@ -577,185 +560,3 @@ def plot_relevance_influence_scatter(
     corr, p_value = spearmanr(relevances, influences)
 
     return fig, ax, float(corr), float(p_value)
-
-
-def run_notebook_analysis(
-    *,
-    demo_dir: Path,
-    output_dir: Path,
-    policy_context_idx: int = 39,
-) -> Dict[str, Any]:
-    """Reproduce plots/metrics for models under a study or legacy demo directory.
-
-    ``demo_dir`` may be ``studies/personalization`` (``runs/intervention/<model>/``,
-    inputs under ``outputs/``) or a legacy ``demo/`` tree.
-    """
-    demo_dir = Path(demo_dir)
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    configure_style()
-
-    out = demo_dir / "outputs"
-    contexts_path = next(
-        (p for p in (out / "contexts.jsonl", demo_dir / "contexts.jsonl") if p.exists()),
-        out / "contexts.jsonl",
-    )
-    mslq_path = next(
-        (
-            p
-            for p in (out / "mslq-characteristics.jsonl", demo_dir / "mslq-characteristics.jsonl")
-            if p.exists()
-        ),
-        out / "mslq-characteristics.jsonl",
-    )
-    null_path = asset_path("null-characteristics.jsonl")
-    objective_path = next(
-        (
-            p
-            for p in (out / "learning-objective.txt", demo_dir / "learning-objective.txt")
-            if p.exists()
-        ),
-        out / "learning-objective.txt",
-    )
-
-    if not contexts_path.exists():
-        raise SystemExit(f"Missing {contexts_path}")
-    if not mslq_path.exists():
-        raise SystemExit(f"Missing {mslq_path}")
-    if not null_path.exists():
-        raise SystemExit(f"Missing {null_path}")
-    if not objective_path.exists():
-        raise SystemExit(f"Missing {objective_path}")
-
-    contexts = load_contexts_from_jsonl(contexts_path)
-    counts = load_counts_for_demo(demo_dir)
-
-    metrics: Dict[str, Any] = {
-        "models": list(counts.keys()),
-        "n_contexts": len(contexts),
-    }
-
-    agreement: Dict[str, Any] = {}
-    for task in (1, 2, 3):
-        agreement[f"task{task}"] = calculate_expert_agreement(task)  # type: ignore[arg-type]
-    metrics["expert_agreement"] = agreement
-
-    metrics["deviations"] = {}
-    metrics["policy_scores"] = {}
-    metrics["alignment"] = {}
-
-    for model in counts.keys():
-        fig, _ = plot_policy(
-            model,
-            policy_context_idx,
-            counts=counts,
-            contexts=contexts,
-            bar_kwargs=dict(edgecolor="black", linewidth=1),
-        )
-        fig.set_dpi(300)
-        fig.savefig(
-            output_dir / f"policy-{model}-context{policy_context_idx}.pdf",
-            dpi=500,
-        )
-        plt.close(fig)
-
-        fig, _ = plot_deviations_with_alignment_gain(
-            model,
-            counts=counts,
-            contexts=contexts,
-            inset_scatter_kwargs=dict(s=20, marker="o", alpha=0.5, edgecolor="black", c="black"),
-            inset_baseline_kwargs=dict(linestyle="--", linewidth=1),
-            main_scatter_kwargs=dict(s=100, marker="o", alpha=0.5, edgecolor="black", c="black"),
-            main_baseline_kwargs=dict(linestyle="--", linewidth=1, label="Null Improvement"),
-        )
-        fig.set_dpi(300)
-        fig.savefig(output_dir / f"deviation-{model}.pdf", dpi=500)
-        plt.close(fig)
-
-        fig, _, psummary = plot_policy_scores(
-            model,
-            counts=counts,
-            contexts=contexts,
-            scatter_kwargs=dict(s=30, alpha=1, edgecolor="black"),
-        )
-        fig.set_dpi(300)
-        fig.savefig(output_dir / f"adaptivity-{model}.pdf", dpi=500)
-        plt.close(fig)
-
-        dev = get_deviations(model, counts=counts, contexts=contexts)
-        metrics["deviations"][model] = {
-            "control_mean": float(np.mean(dev["control"])),
-            "intervention_mean": float(np.mean(dev["intervention"])),
-        }
-        metrics["policy_scores"][model] = psummary
-
-    ablation_root = demo_dir / "experiments" / "ablation"
-    if ablation_root.is_dir():
-        all_char = load_all_characteristics(mslq_path, null_path)
-        learning_objective = objective_path.read_text()
-        baseline_context = AnalysisContext(
-            characteristics=[x["observation"] for x in all_char],
-            objective=learning_objective,
-        )
-        ablation_labels = [
-            x["label"]
-            for c in baseline_context.characteristics
-            for x in all_char
-            if x["observation"] == c
-        ]
-        ablation_contexts = build_ablation_contexts(baseline_context)
-        relevances = get_expert_relevances(all_char)
-
-        expert_done = False
-        for model_dir in sorted(ablation_root.iterdir()):
-            if not model_dir.is_dir():
-                continue
-            model = model_dir.name
-            baseline, ablations = load_ablation_series(ablation_root, model, ablation_labels)
-            influences_llm = calculate_influences(
-                baseline, ablations, ablation_labels, divergence=tvd
-            )
-            fig, ax, corr, pval = plot_relevance_influence_scatter(
-                model,
-                influences=influences_llm,
-                relevances=relevances.reindex(influences_llm.index),
-                scatter_kwargs=dict(s=50, alpha=0.9, c="grey", edgecolor="black"),
-            )
-            fig.set_dpi(300)
-            ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False)
-            fig.savefig(output_dir / f"alignment-{model}.pdf", dpi=500)
-            plt.close(fig)
-            metrics["alignment"][model] = {"spearman_rho": corr, "spearman_p": pval}
-
-            if not expert_done:
-                influences_expert = calculate_expert_influences(
-                    baseline_context,
-                    ablation_contexts,
-                    ablation_labels,
-                    divergence=tvd,
-                )
-                fig_ex, _, corr_e, pval_e = plot_relevance_influence_scatter(
-                    "expert",
-                    influences=influences_expert,
-                    relevances=relevances.reindex(influences_expert.index),
-                    scatter_kwargs=dict(s=50, alpha=0.9, c="grey", edgecolor="black"),
-                )
-                fig_ex.set_dpi(300)
-                fig_ex.savefig(output_dir / "alignment-expert.pdf", dpi=500)
-                plt.close(fig_ex)
-                metrics["alignment"]["expert"] = {
-                    "spearman_rho": corr_e,
-                    "spearman_p": pval_e,
-                }
-                expert_done = True
-
-        ablation_plot = demo_dir / "experiments" / "ablation" / "plot.png"
-        if ablation_plot.is_file():
-            shutil.copy2(ablation_plot, output_dir / "ablation-plot.png")
-        ablation_results = demo_dir / "experiments" / "ablation" / "results.json"
-        if ablation_results.is_file():
-            shutil.copy2(ablation_results, output_dir / "ablation-results.json")
-
-    (output_dir / "metrics.json").write_text(json.dumps(metrics, indent=2))
-    return metrics

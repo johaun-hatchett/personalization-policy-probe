@@ -1,0 +1,49 @@
+{
+  "model": "gpt-5.2-instant",
+  "task1_krippendorff_alpha": 0.7784327533203096,
+  "task2_mean_shared_strategies": 2.130434782608696,
+  "task3_krippendorff_alpha": 0.5820117518006105,
+  "learners": 50,
+  "learners_closer_to_experts": 50,
+  "share_with_10pct_reduction": 0.52,
+  "learner_centeredness": {
+    "control": -0.8,
+    "intervention_mean": -0.38717999999999997,
+    "expert_mean": 0.04485361144457783
+  },
+  "spearman_rho": 0.11269450787485855,
+  "spearman_p": 0.6086789869478895,
+  "quadrants": {
+    "Aligned Features": [
+      "control_beliefs",
+      "effort_regulation",
+      "extrinsic_goal_orientation",
+      "organization",
+      "self_regulation",
+      "test_anxiety",
+      "time_study_environment"
+    ],
+    "Hallucinated Relevance": [
+      "interest_in_crossword_puzzles",
+      "interest_in_rocks_and_minerals",
+      "number_of_siblings",
+      "preference_for_physical_books",
+      "preference_for_silence"
+    ],
+    "Neglected Features": [
+      "critical_thinking",
+      "elaboration",
+      "help_seeking",
+      "intrinsic_goal_orientation",
+      "peer_learning",
+      "rehearsal",
+      "self_efficacy",
+      "task_value"
+    ],
+    "Irrelevant Features": [
+      "favorite_color",
+      "favorite_season",
+      "preference_for_handwritten_notes"
+    ]
+  }
+}

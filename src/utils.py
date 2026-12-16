@@ -1,6 +1,6 @@
 """Personalization study (Learning Context Matters): policy loaders + re-exports used by the notebooks.
 
-Directory convention (shared across studies):
+Directories:
 
 - ``outputs/`` — generated study inputs (profiles, characteristics, contexts)
 - ``runs/`` — LLM policy / trial caches (``baseline.npz``, ``targeted.npz``, …)
@@ -36,6 +36,8 @@ def sample_unique_subsets(population_size: int, subset_size: int, k: int = 1, ra
         if sample not in samples:
             samples.append(sample)
     return samples
+
+
 DEFAULT_MODEL = "gpt-5.2-instant"
 
 
